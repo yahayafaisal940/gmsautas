@@ -1,0 +1,91 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Finance — Reports{% endblock %}
+{% block page_title %}Finance{% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="mb-6 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800 font-medium" role="alert">
+  {{ error }}
+</div>
+{% endif %}
+
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-forest-900">Reports</h2>
+    <p class="text-sm text-ink-500 mt-1">Period summaries for handover and audit.</p>
+  </div>
+</div>
+
+<div class="card p-6 mb-6">
+  <h3 class="font-bold text-forest-900 text-lg flex items-center gap-2 mb-1">
+    <i data-lucide="file-down" class="w-5 h-5 text-forest-600"></i> Financial Report
+  </h3>
+  <form method="get" action="/admin/finance/reports/download" class="flex flex-wrap items-end gap-4">
+    <div>
+      <label for="report-start" class="field-label">Start Date</label>
+      <input id="report-start" name="start_date" type="date" class="field-input"
+             value="{{ default_start }}" required />
+    </div>
+    <div>
+      <label for="report-end" class="field-label">End Date</label>
+      <input id="report-end" name="end_date" type="date" class="field-input"
+             value="{{ default_end }}" required />
+    </div>
+    <button type="submit" class="btn btn-primary">
+      <i data-lucide="download" class="w-4 h-4"></i> Download Financial Report
+    </button>
+  </form>
+</div>
+
+<div class="card p-6">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h3 class="font-bold text-forest-900 text-lg flex items-center gap-2">
+      <i data-lucide="bar-chart-3" class="w-5 h-5 text-forest-600"></i> Annual Summary
+    </h3>
+  </div>
+
+  <div class="stat-strip mb-8" style="--cols:3">
+    <div class="stat-cell">
+      <p class="stat-label">Total Income</p>
+      <p class="stat-value">{{ total_income | money }}</p>
+    </div>
+    <div class="stat-cell">
+      <p class="stat-label">Total Expenses</p>
+      <p class="stat-value">{{ total_expenses | money }}</p>
+    </div>
+    <div class="stat-cell">
+      <p class="stat-label">Net Balance</p>
+      <p class="stat-value {% if net_balance < 0 %}text-red-600{% endif %}">{{ net_balance | money }}</p>
+    </div>
+  </div>
+
+  <!-- Expense breakdown by category -- expense_by_cat is a {category: total}
+       mapping computed in Python via a SQL GROUP BY (see finance_reports in
+       app/web/admin_web.py), not built here from a capped row list. -->
+  {% if expense_by_cat %}
+  <div>
+    <h4 class="font-bold text-forest-900 mb-4">Expenses by Category</h4>
+    <div class="space-y-4">
+      {% set max_cat_val = expense_by_cat.values() | max %}
+      {% for cat, amt in expense_by_cat.items() %}
+      {% set pct = ((amt / max_cat_val) * 100) | int %}
+      <div>
+        <div class="flex items-center justify-between text-sm mb-1.5">
+          <span class="font-semibold text-forest-900">{{ cat }}</span>
+          <span class="text-ink-500">{{ amt | money }}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill progress-fill-gold" style="width:{{ pct }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>if (window.lucide) window.lucide.createIcons();</script>
+{% endblock %}

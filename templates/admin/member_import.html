@@ -1,0 +1,43 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Bulk Upload Members{% endblock %}
+{% block page_title %}Bulk Upload Members{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="/admin/members" class="inline-flex items-center gap-1.5 text-sm font-semibold text-forest-700 hover:text-forest-900">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Members
+  </a>
+</div>
+
+{% if error %}
+<div class="mb-6 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800 font-medium" role="alert">
+  {{ error }}
+</div>
+{% endif %}
+
+<div class="card p-6 max-w-2xl">
+  <h2 class="text-xl font-bold text-forest-900 mb-1">Bulk Upload Members</h2>
+  <p class="text-sm text-ink-500 mb-4">
+    Upload a CSV or Excel (.xlsx) file with <code>student_id</code> and <code>email</code> columns
+    (<code>name</code>, <code>phone</code>, <code>program</code> and <code>program_category</code> are
+    optional). Accounts are auto-created for students who don't already have one, with a temporary
+    password emailed to each — this does <strong>not</strong> create an election or send any voter
+    tokens. Re-uploading is safe — existing accounts are left untouched.
+  </p>
+  <form method="post" action="/admin/members/import" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
+    <input type="file" name="file" accept=".csv,.xlsx" required class="field-input max-w-xs" />
+    <button type="submit" class="btn btn-primary">
+      <i data-lucide="upload" class="w-4 h-4"></i> Upload
+    </button>
+    <label class="flex items-center gap-2 text-sm text-ink-700">
+      <input type="checkbox" name="skip_emails" value="true" class="field-check" />
+      Don't send emails — give me a spreadsheet of credentials instead
+    </label>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>if (window.lucide) window.lucide.createIcons();</script>
+{% endblock %}

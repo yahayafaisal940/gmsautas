@@ -1,0 +1,132 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Results — {{ election.title }}{% endblock %}
+{% block page_title %}Results — {{ election.title }}{% endblock %}
+
+{% block content %}
+{% include "admin/_election_tabs.html" %}
+
+<div class="mb-6 flex items-start justify-between gap-4 flex-wrap">
+  <div class="flex items-center gap-3">
+    <a href="/admin/elections/{{ election.id }}/results/download" class="btn btn-primary">
+      <i data-lucide="download" class="w-4 h-4"></i> Download Results
+    </a>
+    <span id="live-indicator" class="chip" data-state="connecting">
+      <i data-lucide="loader-circle" class="w-3 h-3 animate-spin"></i> Connecting…
+    </span>
+  </div>
+</div>
+
+<!-- Turnout -->
+<div class="stat-strip mb-8" style="--cols:3">
+  <div class="stat-cell">
+    <p class="stat-label">Registered Voters</p>
+    <p class="stat-value" id="stat-voters-count">{{ voters_count }}</p>
+  </div>
+  <div class="stat-cell">
+    <p class="stat-label">Votes Cast</p>
+    <p class="stat-value" id="stat-voted-count">{{ voted_count }}</p>
+  </div>
+  <div class="stat-cell">
+    <p class="stat-label">Turnout</p>
+    <p class="stat-value" id="stat-turnout-percent">{{ turnout_percent }}%</p>
+    <div class="progress-track mt-2">
+      <div class="progress-fill" id="turnout-progress-fill" style="width:{{ turnout_percent }}%"></div>
+    </div>
+  </div>
+</div>
+
+{% set label = "Winner" if election.display_status == "closed" else "Leading" %}
+
+{% if results %}
+<div class="space-y-6" id="results-root" data-election-id="{{ election.id }}" data-closed="{{ '1' if election.display_status == 'closed' else '' }}">
+  {% for r in results %}
+  <div class="card p-6" data-position-id="{{ r.position.id }}">
+    <h3 class="font-bold text-forest-900 text-lg mb-1">{{ r.position.title }}</h3>
+
+    {% if not r.contested %}
+    <!-- Uncontested: yes/no -->
+    <p class="text-sm text-ink-500 mb-4">
+      Uncontested — {{ r.candidate.name }}
+    </p>
+    <div class="flex items-center gap-3 mb-4" data-candidate-id="{{ r.candidate.id }}">
+      {% if r.candidate.photo_url %}
+      <img src="{{ r.candidate.photo_url }}" alt="{{ r.candidate.name }}" class="w-10 h-10 rounded-full object-cover shrink-0" />
+      {% else %}
+      <div class="avatar w-10 h-10 text-sm shrink-0">{{ r.candidate.name[:2] | upper }}</div>
+      {% endif %}
+      <p class="font-semibold text-forest-900">{{ r.candidate.name }}</p>
+      <span data-result-badge>
+        {% if r.total_votes > 0 %}
+          {% if r.yes_votes > r.no_votes %}
+          <span class="badge badge-green">{{ "Elected" if election.display_status == "closed" else "Passing" }}</span>
+          {% elif r.no_votes > r.yes_votes %}
+          <span class="badge badge-red">{{ "Rejected" if election.display_status == "closed" else "Failing" }}</span>
+          {% else %}
+          <span class="badge badge-gray">Tied</span>
+          {% endif %}
+        {% endif %}
+      </span>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <div class="flex items-center justify-between text-sm mb-1.5">
+          <span class="font-semibold text-forest-900">Yes</span>
+          <span class="text-ink-500" data-yes-count>{{ r.yes_votes }} {{ "vote" if r.yes_votes == 1 else "votes" }}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" data-yes-fill style="width:{{ (r.yes_votes / r.total_votes * 100) if r.total_votes else 0 }}%"></div>
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center justify-between text-sm mb-1.5">
+          <span class="font-semibold text-forest-900">No</span>
+          <span class="text-ink-500" data-no-count>{{ r.no_votes }} {{ "vote" if r.no_votes == 1 else "votes" }}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" data-no-fill style="width:{{ (r.no_votes / r.total_votes * 100) if r.total_votes else 0 }}%"></div>
+        </div>
+      </div>
+    </div>
+
+    {% else %}
+    <!-- Contested: ranked candidates -->
+    <p class="text-sm text-ink-500 mb-4" data-total-votes>{{ r.total_votes }} {{ "vote" if r.total_votes == 1 else "votes" }} cast for this position.</p>
+    <div class="space-y-3" data-candidates-list>
+      {% for c in r.candidates %}
+      <div data-candidate-id="{{ c.candidate.id }}">
+        <div class="flex items-center gap-3 mb-1.5">
+          {% if c.candidate.photo_url %}
+          <img src="{{ c.candidate.photo_url }}" alt="{{ c.candidate.name }}" class="w-8 h-8 rounded-full object-cover shrink-0" />
+          {% else %}
+          <div class="avatar w-8 h-8 text-xs shrink-0">{{ c.candidate.name[:2] | upper }}</div>
+          {% endif %}
+          <span class="font-semibold text-forest-900 text-sm">{{ c.candidate.name }}</span>
+          <span data-lead-badge>
+            {% if c.votes > 0 and c.votes == r.candidates[0].votes %}
+            <span class="badge badge-green">{{ label }}{{ " (tied)" if r.candidates[1] is defined and r.candidates[1].votes == c.votes else "" }}</span>
+            {% endif %}
+          </span>
+          <span class="ml-auto text-sm text-ink-500" data-votes-percent>{{ c.votes }} ({{ c.percent }}%)</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" data-fill style="width:{{ c.percent }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card p-12 text-center">
+  <p class="text-sm text-ink-500">No positions have been configured for this election yet.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>if (window.lucide) window.lucide.createIcons();</script>
+<script src="{{ static_url('js/election_results_live.js') }}"></script>
+{% endblock %}

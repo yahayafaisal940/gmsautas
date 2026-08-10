@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Admin{% endblock %} — GMSA UTAS</title>
+  <link rel="icon" type="image/png" href="/static/img/logo.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: {
+        colors: {
+          forest: { 50:'#EAF3EE',100:'#CFE4D7',200:'#A3CBB4',300:'#74AE8E',400:'#4F9270',500:'#357857',600:'#2A6347',700:'#1E4F3A',800:'#163B2B',900:'#0F2A1F' },
+          cream:  { 50:'#FFFEFB',100:'#FDFBF5',200:'#F8F3E8',300:'#F0E8D6' },
+          gold:   { 400:'#E2C275',500:'#D4AF37',600:'#B8932A' }
+        },
+        fontFamily: { sans: ['Inter','ui-sans-serif','system-ui','sans-serif'] }
+      }}
+    };
+  </script>
+
+  <link rel="stylesheet" href="{{ static_url('css/styles.css') }}" />
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="font-sans antialiased">
+  <a href="#main" class="skip-link">Skip to main content</a>
+
+  {% if flash %}
+  <div id="toast" class="fixed top-5 right-5 z-[200] max-w-xs bg-forest-900 text-cream-50 text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-forest-700" role="alert">
+    {{ flash }}
+  </div>
+  <script>setTimeout(function(){ var t=document.getElementById('toast'); if(t) t.remove(); }, 3500);</script>
+  {% endif %}
+
+  <div class="app-shell" x-data="{ sidebarOpen: false }">
+
+    <div x-show="sidebarOpen" x-cloak @click="sidebarOpen = false" class="fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
+
+    <aside class="sidebar fixed lg:sticky top-0 left-0 h-screen z-50 transform transition-transform duration-200 flex flex-col"
+           :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
+      <div class="p-4 flex items-center gap-2.5 border-b border-cream-300">
+        <img src="/static/img/logo.png" alt="GMSA UTAS" class="h-8 w-8 shrink-0 object-contain rounded-lg" />
+        <div class="min-w-0">
+          <p class="font-extrabold text-forest-900 leading-none truncate">GMSA <span class="text-gold-600">UTAS</span></p>
+        </div>
+        <span class="chip ml-auto shrink-0">{{ 'Super Admin' if admin.role == 'superadmin' else 'Admin' }}</span>
+      </div>
+
+      <nav class="flex-1 p-4 space-y-1 overflow-y-auto" aria-label="Admin navigation">
+        <a href="/admin/dashboard" class="sidebar-link {% if active_nav == 'dashboard' %}active{% endif %}">
+          <i data-lucide="layout-dashboard" class="w-[18px] h-[18px]"></i> Dashboard
+        </a>
+        <a href="/admin/members" class="sidebar-link {% if active_nav == 'members' %}active{% endif %}">
+          <i data-lucide="users" class="w-[18px] h-[18px]"></i> Members
+        </a>
+
+        <div x-data="{ open: {{ 'true' if active_nav == 'finance' else 'false' }} }">
+          <button type="button" @click="open = !open" class="sidebar-group-toggle" :class="{ expanded: open }">
+            <i data-lucide="bar-chart-2" class="w-[18px] h-[18px]"></i> Finance
+            <span class="chev"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+          </button>
+          <div class="sidebar-group-children" :class="{ expanded: open }">
+            <a href="/admin/finance/income" class="{% if active_nav == 'finance' and active_page == 'income' %}active{% endif %}">Income</a>
+            <a href="/admin/finance/expenses" class="{% if active_nav == 'finance' and active_page == 'expenses' %}active{% endif %}">Expenses</a>
+            <a href="/admin/finance/momo" class="{% if active_nav == 'finance' and active_page == 'momo' %}active{% endif %}">MoMo Verification</a>
+            <a href="/admin/finance/reports" class="{% if active_nav == 'finance' and active_page == 'reports' %}active{% endif %}">Reports</a>
+          </div>
+        </div>
+
+        <a href="/admin/projects" class="sidebar-link {% if active_nav == 'projects' %}active{% endif %}">
+          <i data-lucide="target" class="w-[18px] h-[18px]"></i> Projects
+        </a>
+
+        <div x-data="{ open: {{ 'true' if active_nav == 'content' else 'false' }} }">
+          <button type="button" @click="open = !open" class="sidebar-group-toggle" :class="{ expanded: open }">
+            <i data-lucide="file-text" class="w-[18px] h-[18px]"></i> Content
+            <span class="chev"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+          </button>
+          <div class="sidebar-group-children" :class="{ expanded: open }">
+            <a href="/admin/content/blog" class="{% if active_nav == 'content' and active_page == 'blog' %}active{% endif %}">Blog Posts</a>
+            <a href="/admin/content/events" class="{% if active_nav == 'content' and active_page == 'events' %}active{% endif %}">Events</a>
+            <a href="/admin/content/announcements" class="{% if active_nav == 'content' and active_page == 'announcements' %}active{% endif %}">Announcements</a>
+            <a href="/admin/content/resources" class="{% if active_nav == 'content' and active_page == 'resources' %}active{% endif %}">Resources</a>
+            <a href="/admin/content/prayer-times" class="{% if active_nav == 'content' and active_page == 'prayer-times' %}active{% endif %}">Prayer Times</a>
+            <a href="/admin/content/pages" class="{% if active_nav == 'content' and active_page == 'pages' %}active{% endif %}">Home &amp; About Page</a>
+          </div>
+        </div>
+
+        <div x-data="{ open: {{ 'true' if active_nav == 'comms' else 'false' }} }">
+          <button type="button" @click="open = !open" class="sidebar-group-toggle" :class="{ expanded: open }">
+            <i data-lucide="send" class="w-[18px] h-[18px]"></i> Communications
+            <span class="chev"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+          </button>
+          <div class="sidebar-group-children" :class="{ expanded: open }">
+            <a href="/admin/communications/sms" class="{% if active_nav == 'comms' and active_page == 'sms' %}active{% endif %}">SMS Campaigns</a>
+            <a href="/admin/communications/email" class="{% if active_nav == 'comms' and active_page == 'email' %}active{% endif %}">Email Campaigns</a>
+          </div>
+        </div>
+
+        <a href="/admin/leadership" class="sidebar-link {% if active_nav == 'leadership' %}active{% endif %}">
+          <i data-lucide="award" class="w-[18px] h-[18px]"></i> Leadership
+        </a>
+        <a href="/admin/elections" class="sidebar-link {% if active_nav == 'elections' %}active{% endif %}">
+          <i data-lucide="vote" class="w-[18px] h-[18px]"></i> Elections
+        </a>
+        <a href="/admin/settings" class="sidebar-link {% if active_nav == 'settings' %}active{% endif %}">
+          <i data-lucide="settings" class="w-[18px] h-[18px]"></i> Settings
+        </a>
+        {% if admin.role == 'superadmin' %}
+        <a href="/admin/api-keys" class="sidebar-link {% if active_nav == 'api-keys' %}active{% endif %}">
+          <i data-lucide="key-round" class="w-[18px] h-[18px]"></i> API Keys
+        </a>
+        <a href="/admin/email-failures" class="sidebar-link {% if active_nav == 'email-failures' %}active{% endif %}">
+          <i data-lucide="mail-warning" class="w-[18px] h-[18px]"></i> Email Failures
+        </a>
+        {% endif %}
+      </nav>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar sticky top-0 z-30">
+        <div class="flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-3">
+          <button @click="sidebarOpen = !sidebarOpen" class="lg:hidden p-2 -ml-2 rounded-md text-forest-800 hover:bg-cream-200 shrink-0" aria-label="Toggle sidebar">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+          </button>
+          <h1 class="text-lg sm:text-xl font-bold text-forest-900 shrink-0">{% block page_title %}Dashboard{% endblock %}</h1>
+
+          <form action="/admin/members" method="get" class="topbar-search hidden md:flex" role="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input id="global-search" type="search" name="q" placeholder="Search members by name, email, ID…" autocomplete="off" />
+            <kbd>Ctrl K</kbd>
+          </form>
+
+          <div class="flex items-center gap-2 sm:gap-3 ml-auto shrink-0">
+            <span class="chip hidden sm:inline-flex" title="Current dues billing period">
+              <i data-lucide="calendar-days" class="w-3 h-3"></i> {{ current_dues_period_label() }}
+            </span>
+            <div class="avatar w-9 h-9 text-sm">{{ admin.initials }}</div>
+            <div class="hidden lg:block text-sm">
+              <p class="font-semibold text-forest-900 leading-none">{{ admin.name }}</p>
+              <p class="text-xs text-ink-500">{{ 'Super Admin' if admin.role == 'superadmin' else 'Admin' }}</p>
+            </div>
+            <a href="/admin/logout" class="p-2 rounded-md text-ink-500 hover:bg-cream-200 hover:text-red-600 shrink-0" title="Log out" aria-label="Log out">
+              <i data-lucide="log-out" class="w-[18px] h-[18px]"></i>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main id="main" class="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="{{ static_url('js/main.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
